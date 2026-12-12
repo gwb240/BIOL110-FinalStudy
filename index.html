@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BIOL 110 Final: Study Games</title>
+<style>
+:root{--bg:#f3f6f1;--fg:#16231c;--card:#fff;--line:#c9d6cc;--acc:#1f6f54;--acc2:#e8f1ec;--good:#2e8b57;--bad:#c0392b;--mut:#5b6b61}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1713;--fg:#e6efe9;--card:#18231d;--line:#2c3d33;--acc:#4fc79a;--acc2:#1f3128;--good:#3fae74;--bad:#e5675a;--mut:#93a79b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 Georgia,"Times New Roman",serif}
+main{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;margin:8px 0 4px}
+header p{margin:0 0 12px;color:var(--mut);font-size:.9rem}
+.bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+button,select{font:inherit;font-family:system-ui,sans-serif;font-size:.92rem;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 12px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--acc)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.tab.on{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+#sc{margin-left:auto;align-self:center;font-family:system-ui,sans-serif;font-size:.9rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:12px}
+.card p{font-size:1.15rem;margin:8px 0}
+.big{min-height:180px;display:flex;flex-direction:column;justify-content:center;text-align:center;cursor:pointer}
+small{color:var(--mut);font-family:system-ui,sans-serif;font-size:.8rem}
+.row{display:flex;gap:8px;margin-bottom:8px}.row button{flex:1}
+.opt{display:block;width:100%;text-align:left;margin-bottom:8px}
+.good{background:var(--good)!important;color:#fff!important;border-color:var(--good)!important}
+.bad{background:var(--bad)!important;color:#fff!important;border-color:var(--bad)!important}
+.dim{opacity:.5}
+.sel{background:var(--acc2);border-color:var(--acc)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cols button{display:block;width:100%;text-align:left;margin-bottom:8px;font-size:.82rem}
+.note{background:var(--acc2);border-radius:8px;padding:10px;font-size:.95rem}
+</style></head><body><main>
+<header><h1>BIOL 110 Final: Study Games</h1><p>Gene expression, circulation, nerves, hormones, kidneys.</p></header>
+<div class="bar" id="tabs">
+<button class="tab on" data-m="flash">Flashcards</button><button class="tab" data-m="mc">Multiple choice</button><button class="tab" data-m="tf">True/False</button><button class="tab" data-m="match">Matching</button><button class="tab" data-m="seq">Put in order</button>
+</div>
+<div class="bar"><select id="topic" aria-label="Topic"></select><button onclick="score={r:0,w:0};setScore();go()">Reset score</button><span id="sc"></span></div>
+<div id="view"></div>
+</main>
+<script>
+const T={gene:"Gene expression",circ:"Circulation & respiration",nerve:"Nervous system",endo:"Endocrine system",kid:"Kidneys"};
+const C=[
+["gene","Central dogma","DNA is transcribed to mRNA (nucleus), then translated to protein (ribosome)"],
+["gene","Beadle and Tatum conclusion","One gene, one enzyme: a mutant lacking one pathway enzyme grows only if that nutrient is added"],
+["gene","Exceptions to one gene, one enzyme","Proteins with multiple polypeptides (hemoglobin) and genes that code for functional RNAs (tRNA, rRNA)"],
+["gene","Promoter","DNA sequence where RNA polymerase binds to begin transcription"],
+["gene","Three stages of transcription","Initiation, elongation, termination"],
+["gene","RNA polymerase adds nucleotides to which end?","The 3' end of the growing mRNA"],
+["gene","TATA box","Core promoter sequence rich in A-T; general transcription factors bind here before RNA Pol II"],
+["gene","Three eukaryotic mRNA processing steps","5' cap, 3' poly-A tail, splicing (all in the nucleus)"],
+["gene","Function of the 5' cap and poly-A tail","Protect mRNA from degradation and help export from the nucleus"],
+["gene","Introns vs exons","Introns are spliced out; exons remain in the mature mRNA"],
+["gene","Start codon","AUG, which codes for methionine"],
+["gene","Stop codons","UAA, UAG, UGA"],
+["gene","Genetic code is degenerate but not ambiguous","Several codons per amino acid, but each codon specifies only one amino acid"],
+["gene","Why can bacteria make human insulin?","The genetic code is nearly universal"],
+["gene","tRNA structure","Amino acid attached at the 3' end; anticodon pairs with the mRNA codon"],
+["gene","tRNA synthetase","Enzyme that attaches the correct amino acid to its tRNA (one per anticodon)"],
+["gene","Ribosome A, P, and E sites","A: charged tRNA arrives; P: holds growing polypeptide; E: tRNA exits"],
+["gene","Peptidyl transferase activity","Large ribosomal subunit forms peptide bonds"],
+["gene","How translation terminates","Stop codon enters the A site; release factor frees the polypeptide"],
+["gene","Constitutive genes","Expressed at a constant rate in all cells (tRNA and ribosome genes)"],
+["gene","Operon","Adjacent genes that share a promoter and are transcribed together"],
+["gene","Lac operon type and trigger","Inducible: normally off; lactose (allolactose) binds the repressor so the operon turns on"],
+["gene","Trp operon type and trigger","Repressible: normally on; tryptophan is a corepressor that activates the repressor, turning it off"],
+["gene","Operator","Sequence where the repressor binds, blocking transcription even if RNA polymerase is at the promoter"],
+["gene","Histone acetylation","Loosens DNA packing and increases gene expression"],
+["gene","Histone methylation","Tightens DNA packing and decreases gene expression"],
+["gene","Why histones bind DNA tightly","Positive histone tails (lysine) attract the negative phosphate groups of DNA"],
+["gene","Enhancers vs silencers","Enhancers increase transcription; silencers decrease it"],
+["gene","Alternative splicing","Different exon combinations from one gene make different proteins"],
+["gene","Ubiquitin/proteasome pathway","Polyubiquitin tags a protein; the proteasome digests it and amino acids are recycled"],
+["circ","Bulk flow","Movement of matter from one place to another; good for long distances (inhaling, heart pumping)"],
+["circ","Diffusion speed depends on","Steepness of the concentration gradient and the distance (short and steep is faster)"],
+["circ","Steps of O2 transport: lungs to blood","Bulk flow into the lungs, then diffusion across alveolar and capillary epithelia"],
+["circ","Final role of oxygen in mitochondria","Final electron acceptor of the electron transport chain"],
+["circ","Three properties of a breathing organ","Ventilation, thin gas exchange membrane with large surface area, high perfusion"],
+["circ","Ventilation","Bulk flow of air or water to the gas exchange membrane"],
+["circ","Perfusion","Blood flow through an organ or tissue"],
+["circ","Tidal vs unidirectional ventilation","Tidal: in and out the same path (less efficient). Unidirectional: one-way flow (more efficient)"],
+["circ","Gills vs lungs","Gills are evaginated (outward folds) in water; lungs are invaginated (inward folds) with air"],
+["circ","Countercurrent exchange","Blood and water or air flow in opposite directions, so more O2 enters the blood than with cocurrent flow"],
+["circ","Why countercurrent matters for fish","Water holds less oxygen than air"],
+["circ","Where does bird gas exchange occur?","In the parabronchi; the air sacs do no gas exchange"],
+["circ","Why birds can breathe at high altitude","Unidirectional airflow plus countercurrent exchange"],
+["circ","Mammal airway path","Trachea, primary bronchi, secondary bronchi, bronchioles, alveolar sacs (alveoli)"],
+["circ","Inhalation in mammals","Diaphragm contracts, thoracic cavity expands, air is pulled in"],
+["circ","What part of the brain controls breathing rate?","The medulla oblongata"],
+["circ","What does the medulla detect?","Drop in blood pH (rising H+) caused by CO2 forming carbonic acid"],
+["circ","Arteries","Carry blood away from the heart; thick, elastic, muscular walls for high pressure"],
+["circ","Veins","Carry blood toward the heart; low pressure, so valves prevent backflow"],
+["circ","Arterioles","Smooth muscle makes vasoconstriction or vasodilation to control capillary flow"],
+["circ","Capillary structure","One endothelial cell layer with gaps; narrow enough for single-file red blood cells"],
+["circ","Why mature RBCs are good O2 carriers","No nucleus or most organelles, so room for hemoglobin and flexibility to squeeze through capillaries"],
+["circ","Platelets","Cell fragments essential for clotting"],
+["circ","Atria vs ventricles","Atria receive blood; ventricles pump it out"],
+["circ","Right ventricle pumps blood to","The lungs through the pulmonary artery"],
+["circ","Left ventricle pumps blood to","The body through the aorta (thickest muscle)"],
+["circ","Atrioventricular valves","Close when the ventricles contract so blood goes out the arteries, not back into the atria"],
+["circ","Fish vs mammal heart","Fish: 2 chambers; mammals: 4 chambers"],
+["nerve","CNS vs PNS","CNS: brain and spinal cord. PNS: all other nervous tissue"],
+["nerve","Dendrite","Receives incoming signals from other cells"],
+["nerve","Axon","Long extension for long-distance signaling"],
+["nerve","Sensory vs motor vs relay neurons","Sensory: sense organs to CNS. Motor: CNS to muscles. Relay: connects sensory and motor"],
+["nerve","Resting potential","About -60 to -70 mV; inside is negative relative to outside"],
+["nerve","Na/K pump","Uses ATP to move 3 Na+ out and 2 K+ in"],
+["nerve","Role of K+ leak channels","Let K+ flow out down its gradient, making the inside negative (about -70 mV)"],
+["nerve","Depolarization","Voltage-gated Na+ channels open and Na+ rushes in (rising to about +40 mV)"],
+["nerve","Repolarization","Na+ channels close and voltage-gated K+ channels open; K+ leaves the cell"],
+["nerve","Hyperpolarization","Too much K+ leaves, so potential dips below resting level"],
+["nerve","Refractory period","Na+ channels cannot reopen for a time, so the signal moves forward and not backward"],
+["nerve","Where signals are integrated","Axon hillock; summed graded signals must reach threshold"],
+["nerve","Excitatory vs inhibitory neurotransmitters","Excitatory: acetylcholine, glutamate. Inhibitory: GABA, glycine, serotonin"],
+["nerve","Schwann cells and oligodendrocytes","Glia that make myelin; Schwann cells in PNS, oligodendrocytes in CNS"],
+["nerve","Nodes of Ranvier","Gaps in myelin where action potentials regenerate, so the signal jumps node to node"],
+["nerve","What opens at the axon terminal?","Voltage-gated Ca2+ channels; Ca2+ influx makes vesicles release neurotransmitter"],
+["nerve","Neuromuscular junction signal","Motor neuron releases acetylcholine; it opens ligand-gated Na+ channels on the muscle cell"],
+["endo","Nervous vs endocrine signaling","Nervous: fast, local, short-lived (neurotransmitters). Endocrine: slow, bloodstream, long-lasting (hormones)"],
+["endo","Neurosecretory cells","Excitable like neurons, but release hormones into the blood at the axon terminals"],
+["endo","Peptide hormones and receptors","Water soluble; receptors on the cell surface"],
+["endo","Steroid hormones and receptors","Cholesterol-derived and lipid soluble; receptors inside the cell; need carrier proteins in blood"],
+["endo","Amine hormones","Modified amino acids (epinephrine from tyrosine)"],
+["endo","Posterior pituitary","Extension of the brain; neurosecretory axons release oxytocin and ADH"],
+["endo","Anterior pituitary","True gland controlled by hypothalamic releasing and inhibiting hormones via a portal system"],
+["endo","Tropic hormone","Hormone that controls another endocrine gland"],
+["endo","Thyroid pathway","Hypothalamus TRH, anterior pituitary TSH, thyroid releases thyroid hormones"],
+["endo","Negative feedback in hormone signaling","The end hormone inhibits the hypothalamus and pituitary, keeping levels stable"],
+["kid","Three properties of body fluids","Osmotic pressure, ionic composition, volume"],
+["kid","Osmotic U/P ratio","Osmotic pressure of urine divided by osmotic pressure of plasma"],
+["kid","U/P below 1 means","Urine is more dilute than plasma"],
+["kid","U/P above 1 means","Urine is more concentrated than plasma"],
+["kid","Animals that cannot make U/P above 1","Fish, amphibians, lizards, snakes, turtles"],
+["kid","Extrarenal salt glands","Actively pump out excess NaCl (sea birds, sea turtles)"],
+["kid","Humidic vs xeric animals","Humidic: permeable skin, need humidity. Xeric: impermeable coverings, can stay in dry air"],
+["kid","Kidney cortex vs medulla","Cortex: filtration (glomerulus, tubules). Medulla: loops of Henle and collecting ducts concentrate urine"],
+["kid","Juxtamedullary nephron","Long loops of Henle into the medulla; concentrates urine (about 15% of nephrons)"],
+["kid","Glomerulus and Bowman's capsule","Ultrafiltration of plasma into primary urine; cells and large proteins stay in blood"],
+["kid","Proximal convoluted tubule","Na and Cl pumped out, water follows via AQP-1; volume drops 60-70%, osmolarity unchanged"],
+["kid","Descending loop of Henle","Permeable to water (AQP-1), not salts; urine gets more concentrated"],
+["kid","Ascending loop of Henle","Impermeable to water; pumps out Na and Cl, diluting urine and making the medulla salty"],
+["kid","Distal convoluted tubule","Fine-tunes electrolytes (Na, Cl, Ca2+, K+, H+); mostly impermeable to water"],
+["kid","Aquaporin-1 vs aquaporin-2","AQP-1: always present, proximal tubule and descending loop. AQP-2: collecting duct, regulated by ADH"],
+["kid","ADH pathway in the collecting duct","ADH binds a GPCR, cAMP and PKA rise, AQP-2 vesicles fuse with the membrane, water is reabsorbed"],
+["kid","Low ADH leads to","No AQP-2 in the membrane, so large volumes of dilute urine"],
+["kid","What triggers ADH release?","Low blood pressure or volume (made by the posterior pituitary)"],
+["kid","How alcohol affects ADH","Blocks calcium release in the neurosecretory cell, so ADH vesicles cannot fuse; ADH falls and urine volume rises"]
+];
+const S=[
+["circ","Blood flow through the heart, starting at the body",["Right atrium","Right ventricle","Pulmonary artery","Lungs","Left atrium","Left ventricle","Aorta","Body tissues"]],
+["circ","Oxygen from air to mitochondria",["Bulk flow into lungs","Diffusion across alveolar and capillary walls","Bulk flow in blood to tissues","Diffusion into cells and mitochondria"]],
+["circ","Brain raises breathing rate during exercise",["Cells make more CO2","CO2 + H2O forms carbonic acid","Blood H+ rises, pH falls","Medulla receptors detect the change","Breathing rate and depth increase","CO2 exhaled, pH recovers"]],
+["nerve","Action potential",["Na+ channels open, Na+ enters","Depolarization to about +40 mV","Na+ channels close, K+ channels open","K+ leaves: repolarization","Hyperpolarization, K+ channels close","Na/K pump restores resting potential"]],
+["nerve","Synaptic transmission",["Action potential reaches axon terminal","Voltage-gated Ca2+ channels open","Vesicles fuse, neurotransmitter released","Neurotransmitter binds postsynaptic receptors","Neurotransmitter degraded or taken up"]],
+["endo","Anterior pituitary: thyroid example",["Hypothalamus detects low body temperature","Hypothalamus releases TRH","TRH reaches anterior pituitary via portal system","Anterior pituitary releases TSH","TSH acts on the thyroid","Thyroid hormones raise metabolic rate"]],
+["kid","Filtrate path through the nephron",["Bowman's capsule","Proximal convoluted tubule","Descending loop of Henle","Ascending loop of Henle","Distal convoluted tubule","Collecting duct"]],
+["kid","ADH response to low blood volume",["Posterior pituitary releases ADH","ADH binds GPCR on collecting duct","cAMP and PKA activated","AQP-2 vesicles fuse with membrane","Water reabsorbed, urine concentrated"]],
+["gene","Translation",["Small subunit binds mRNA","Met-tRNA pairs with AUG","Large subunit joins","Charged tRNA enters A site, peptide bond forms","Ribosome shifts, empty tRNA exits E site","Stop codon enters A site, release factor frees polypeptide"]],
+["gene","Eukaryotic gene expression",["Transcription factors recruit RNA Pol II","Pre-mRNA is made","Cap, poly-A tail, splicing","mRNA exported to cytoplasm","Ribosome translates mRNA to protein"]]
+];
+const $=s=>document.querySelector(s),sh=a=>[...a].sort(()=>Math.random()-.5),esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+const render=h=>$("#view").innerHTML=h;
+let mode="flash",topic="all",score={r:0,w:0},st={};
+const pool=()=>C.filter(c=>topic=="all"||c[0]==topic);
+function setScore(ok){if(ok===1)score.r++;else if(ok===0)score.w++;$("#sc").textContent="Right "+score.r+"  Wrong "+score.w}
+function go(){st={};({flash,mc,tf,match,seq})[mode]()}
+function flash(){
+ if(!st.q){st.q=sh(pool());st.f=0}
+ if(!st.q.length){render('<div class="card"><p>Deck complete.</p><button onclick="go()">Shuffle and restart</button></div>');return}
+ const c=st.q[0];
+ render('<div class="card big" onclick="st.f=!st.f;flash()"><small>'+T[c[0]]+'</small><p>'+esc(st.f?c[2]:c[1])+'</p><small>'+(st.f?"Answer":"Tap to flip")+'</small></div><div class="row"><button onclick="st.q.push(st.q.shift());st.f=0;flash()">Study again</button><button onclick="st.q.shift();st.f=0;flash()">Got it</button></div><small>'+st.q.length+' cards left</small>');
+}
+function mc(){
+ const c=sh(pool())[0],o=sh([c,...sh(C.filter(x=>x[0]==c[0]&&x[2]!=c[2])).slice(0,3)]);
+ render('<div class="card"><small>'+T[c[0]]+'</small><p>'+esc(c[1])+'</p></div>'+o.map(x=>'<button class="opt" data-ok="'+(x==c?1:0)+'" onclick="pick(this)">'+esc(x[2])+'</button>').join("")+'<div id="fb"></div>');
+}
+function tf(){
+ const c=sh(pool())[0],real=Math.random()<.5,o=sh(C.filter(x=>x[0]==c[0]&&x[2]!=c[2]))[0];
+ st.a=real?"":"Actually: "+c[1]+" = "+c[2];
+ render('<div class="card"><small>'+T[c[0]]+'. True or false?</small><p>'+esc(c[1])+': <b>'+esc(real?c[2]:o[2])+'</b></p></div><div class="row"><button class="opt" data-ok="'+(real?1:0)+'" onclick="pick(this)">True</button><button class="opt" data-ok="'+(real?0:1)+'" onclick="pick(this)">False</button></div><div id="fb"></div>');
+}
+function pick(b){
+ if(st.d)return;st.d=1;setScore(b.dataset.ok=="1"?1:0);
+ document.querySelectorAll(".opt").forEach(o=>o.classList.add(o.dataset.ok=="1"?"good":o==b?"bad":"dim"));
+ $("#fb").innerHTML=(st.a?'<p class="note">'+esc(st.a)+'</p>':"")+'<button onclick="go()">Next</button>';
+}
+function match(){
+ const p=sh(pool()).slice(0,6);st={p,s:null,done:0,m:0};
+ const b=(c,s,t)=>'<button data-k="'+C.indexOf(c)+'" data-s="'+s+'" onclick="mm(this)">'+esc(c[t])+'</button>';
+ render('<small>Tap a term, then its match.</small><div class="cols"><div>'+sh(p).map(c=>b(c,"l",1)).join("")+'</div><div>'+sh(p).map(c=>b(c,"r",2)).join("")+'</div></div><div id="fb"></div>');
+}
+function mm(b){
+ if(b.disabled)return;
+ if(!st.s||st.s.dataset.s==b.dataset.s){if(st.s)st.s.classList.remove("sel");st.s=b;b.classList.add("sel");return}
+ const a=st.s;a.classList.remove("sel");st.s=null;
+ if(a.dataset.k==b.dataset.k){[a,b].forEach(x=>{x.disabled=true;x.classList.add("good")});setScore(1);
+  if(++st.done==st.p.length)$("#fb").innerHTML='<p class="note">Round done. Mistakes: '+st.m+'</p><button onclick="go()">New round</button>'}
+ else{st.m++;setScore(0);[a,b].forEach(x=>{x.classList.add("bad");setTimeout(()=>x.classList.remove("bad"),500)})}
+}
+function seq(){
+ const l=S.filter(x=>topic=="all"||x[0]==topic),s=sh(l.length?l:S)[0];st={s,n:0,m:0};
+ render('<div class="card"><small>'+T[s[0]]+'. Tap the steps in order.</small><p>'+esc(s[1])+'</p></div>'+sh(s[2].map((t,i)=>[t,i])).map(x=>'<button class="opt" data-i="'+x[1]+'" onclick="sq(this)">'+esc(x[0])+'</button>').join("")+'<div id="fb"></div>');
+}
+function sq(b){
+ if(b.disabled)return;
+ if(+b.dataset.i==st.n){b.disabled=true;b.classList.add("good");b.textContent=(++st.n)+". "+b.textContent;setScore(1);
+  if(st.n==st.s[2].length)$("#fb").innerHTML='<p class="note">Done. Mistakes: '+st.m+'</p><button onclick="go()">Next sequence</button>'}
+ else{st.m++;setScore(0);b.classList.add("bad");setTimeout(()=>b.classList.remove("bad"),500)}
+}
+$("#topic").innerHTML='<option value="all">All topics</option>'+Object.entries(T).map(e=>'<option value="'+e[0]+'">'+e[1]+'</option>').join("");
+$("#topic").onchange=e=>{topic=e.target.value;go()};
+$("#tabs").onclick=e=>{const b=e.target.closest(".tab");if(!b)return;document.querySelectorAll(".tab").forEach(t=>t.classList.remove("on"));b.classList.add("on");mode=b.dataset.m;go()};
+setScore();go();
+</script></body></html>
